@@ -175,7 +175,9 @@ Catppuccin's own Mocha must compile to exactly what upstream's Mocha does
 behind, light themes must use the light tweaks, `lib/roles.py` must match
 OmaWeb's byte for byte, pinning and following the desktop must work, clients
 must be themed without OmaWeb, and `off` must take back only what OmaChat
-wrote. It runs on every push and weekly on GitHub.
+wrote. It runs on every push and weekly on GitHub. The weekly run also tries
+Catppuccin for Discord's newest commit when it's past the pin, so a change
+there shows up before the pin moves.
 
 **Credits.** [Catppuccin for Discord](https://github.com/catppuccin/discord)
 and [Catppuccin's highlight.js colors](https://github.com/catppuccin/highlightjs)
