@@ -20,6 +20,9 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import roles  # noqa: E402  (the family's color recipe; an exact copy of OmaWeb's)
+
 HERE = Path(__file__).resolve().parent.parent
 THEME_FILE = "omachat.theme.css"
 
@@ -64,24 +67,30 @@ def port_path() -> Path:
     return data_home() / "omaweb/ports/discord.css"
 
 
-def omaweb_lib() -> Path:
-    return Path(os.environ.get("OMACHAT_OMAWEB_LIB")
-                or home() / ".config/omarchy/plugins/io.github.alxwolfenstein97.omaweb/lib")
-
-
-def _palette():
-    lib = omaweb_lib()
-    if not (lib / "omaweb/palette.py").is_file():
-        raise SystemExit("omachat: OmaWeb isn't installed; it gives OmaChat its colors")
-    if str(lib) not in sys.path:
-        sys.path.insert(0, str(lib))
-    import omaweb.palette as palette  # noqa: PLC0415
-    return palette
+def state_dir() -> Path:
+    return Path(os.environ.get("XDG_STATE_HOME") or home() / ".local/state") / "omarchy/omachat"
 
 
 def current_colors() -> Path:
     return Path(os.environ.get("OMACHAT_COLORS")
                 or home() / ".local/state/omarchy/current/theme/colors.toml")
+
+
+def pinned() -> str:
+    """The theme Discord is pinned to, or "auto" to follow the desktop."""
+    try:
+        return (state_dir() / "theme").read_text().strip() or "auto"
+    except OSError:
+        return "auto"
+
+
+def theme_colors() -> tuple[Path, str]:
+    name = pinned()
+    if name != "auto":
+        found = roles.find_theme(name)
+        if found:
+            return found / "colors.toml", name
+    return current_colors(), "auto"
 
 
 def sass() -> str:
@@ -131,26 +140,25 @@ def upstream() -> Path:
 
 # --------------------------------------------------------------------------- build
 
-def palette_scss(roles: dict[str, str], out: Path) -> None:
+def palette_scss(theme: dict[str, str], out: Path) -> None:
     """A stand-in for @catppuccin/palette: every flavor holds the theme's roles,
     so whichever flavor a file asks for, it gets the Omarchy theme."""
     d = out / "@catppuccin/palette/scss"
     d.mkdir(parents=True, exist_ok=True)
-    flat = "".join(f"${k}: {v};\n" for k, v in roles.items())
+    flat = "".join(f"${k}: {v};\n" for k, v in theme.items())
     for flavor in ("latte", "frappe", "macchiato", "mocha"):
         (d / f"_{flavor}.scss").write_text(flat)
-    entries = ",\n".join(f'    "{k}": {v}' for k, v in roles.items())
+    entries = ",\n".join(f'    "{k}": {v}' for k, v in theme.items())
     (d / "_catppuccin.scss").write_text(
         "$palette: (\n" + ",\n".join(f'  "{f}": (\n{entries}\n  )' for f in ("latte", "frappe", "macchiato", "mocha")) + "\n);\n")
 
 
-def build(roles: dict[str, str], mode: str) -> str:
+def build(theme: dict[str, str], mode: str) -> str:
     src = upstream()
-    names = _palette().ROLE_NAMES
-    roles = {k: roles[k] for k in names}
+    theme = {k: theme[k] for k in roles.ROLE_NAMES}
     with tempfile.TemporaryDirectory(prefix="omachat-") as tmpdir:
         tmp = Path(tmpdir)
-        palette_scss(roles, tmp / "shadow")
+        palette_scss(theme, tmp / "shadow")
         tweaks = "light" if mode == "light" else "dark"
         main = (HERE / "theme/omachat.theme.scss").read_text().replace("components/tweaks/dark", f"components/tweaks/{tweaks}")
         (tmp / "omachat.theme.scss").write_text(main)
@@ -163,10 +171,9 @@ def build(roles: dict[str, str], mode: str) -> str:
 
 
 def theme_roles() -> tuple[dict[str, str], str]:
-    palette = _palette()
-    colors, _ = palette.read_colors(current_colors())
-    mode = palette.theme_mode(colors)
-    return palette.roles_for(colors, mode), mode
+    colors, _ = roles.read_colors(theme_colors()[0])
+    mode = roles.theme_mode(colors)
+    return roles.roles_for(colors, mode), mode
 
 
 # --------------------------------------------------------------------------- clients
@@ -218,8 +225,8 @@ def place(css: str, *, enable: bool = False) -> list[str]:
 def sync(*, enable: bool = False, fetch: bool = True) -> str:
     if not fetch and not any(cache_dir().glob("discord-*/src")):
         return "omachat: Catppuccin for Discord isn't fetched yet; run omachat sync"
-    roles, mode = theme_roles()
-    done = place(build(roles, mode), enable=enable)
+    theme, mode = theme_roles()
+    done = place(build(theme, mode), enable=enable)
     if not done:
         return "omachat: no Discord client found, and OmaWeb isn't set up for the web app"
     return f"omachat: {mode} theme for " + ", ".join(done)
@@ -235,16 +242,47 @@ def remove() -> None:
 
 def status() -> str:
     lines = []
-    for name, folder in installed_clients().items():
-        lines.append(f"{name}: " + ("themed" if (folder / "themes" / THEME_FILE).is_file() else "not themed"))
-    lines.append("web app: " + ("themed through OmaWeb" if port_path().is_file() else "not themed"))
+    _, name = theme_colors()
+    lines.append("theme: " + ("follows the desktop" if name == "auto" else f"pinned to {name}"))
+    for client, folder in installed_clients().items():
+        lines.append(f"{client}: " + ("themed" if (folder / "themes" / THEME_FILE).is_file() else "not themed"))
+    lines.append("web app: " + ("themed through OmaWeb" if port_path().is_file()
+                                else "not themed (needs OmaWeb)"))
     return "\n".join(lines)
+
+
+def theme_command(args: list[str]) -> int:
+    sub = args[0] if args else "show"
+    if sub == "show":
+        path, name = theme_colors()
+        print(("auto (the desktop's theme)" if name == "auto" else name) + f": {path}")
+    elif sub == "list":
+        print("\n".join(roles.theme_names()))
+    elif sub == "use" and len(args) == 2:
+        if not roles.find_theme(args[1]):
+            print(f"omachat: no installed theme called {args[1]}", file=sys.stderr)
+            return 1
+        state_dir().mkdir(parents=True, exist_ok=True)
+        # Using the desktop's own theme follows the desktop again.
+        desktop = home() / ".local/state/omarchy/current/theme.name"
+        same = desktop.is_file() and desktop.read_text().strip() == args[1]
+        (state_dir() / "theme").write_text("auto" if same else args[1])
+        print(sync(fetch=False))
+    elif sub == "auto":
+        (state_dir() / "theme").unlink(missing_ok=True)
+        print(sync(fetch=False))
+    else:
+        print("usage: omachat theme [show|list|use <theme>|auto]", file=sys.stderr)
+        return 2
+    return 0
 
 
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else "status"
     if cmd == "sync":
         print(sync(fetch="--no-fetch" not in argv))
+    elif cmd == "theme":
+        return theme_command(argv[1:])
     elif cmd == "on":
         print(sync(enable=True))
     elif cmd == "off":
@@ -253,6 +291,6 @@ def main(argv: list[str]) -> int:
     elif cmd == "status":
         print(status())
     else:
-        print("usage: omachat [status|sync|on|off]", file=sys.stderr)
+        print("usage: omachat [status|sync|theme|on|off]", file=sys.stderr)
         return 2
     return 0

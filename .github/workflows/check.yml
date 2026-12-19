@@ -1,7 +1,7 @@
 name: check
 
 # check.sh on Arch, with OmaWeb's library from its repo (OmaChat's colors come
-# from it) and Catppuccin for Discord fetched at the pinned commit.
+# copy with) and Catppuccin for Discord fetched at the pinned commit.
 on:
   push:
   pull_request:

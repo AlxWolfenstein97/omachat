@@ -10,10 +10,7 @@ and it works with every Omarchy theme.
 
 ## Install
 
-You need [OmaWeb](https://github.com/AlxWolfenstein97/omaweb) first. OmaChat
-takes its colors from it, and the web app is themed through it.
-
-Then add OmaChat by pasting this into a terminal:
+Add OmaChat by pasting this into a terminal:
 
 ```bash
 omarchy plugin add https://github.com/AlxWolfenstein97/omachat.git --enable
@@ -24,14 +21,27 @@ The second line asks before it installs Dart Sass (which builds the theme)
 and before it keeps Discord in step with theme switches. Add `--yes` to
 answer yes to both.
 
+The Discord app in your launcher is a web app: for that one you need
+[OmaWeb](https://github.com/AlxWolfenstein97/omaweb) too, which themes it
+with OmaChat's colors. Desktop clients need only OmaChat.
+
 ## Use it
 
-- **Open Discord as usual.** The Discord app in your launcher is a web app,
-  and OmaWeb themes it with OmaChat's colors. Switch themes and it repaints.
+- **Open Discord as usual.** With OmaWeb, the web app in your launcher is
+  themed, and repaints when you switch themes.
 - **Switch themes as usual.** Desktop clients pick up the new colors while
   they're open.
 - **Light themes work too.** Catppuccin Latte and the other light themes get
   Catppuccin's light look.
+- **Mix themes.** Give Discord a different theme than your desktop, like the
+  other Oma plugins:
+
+  ```bash
+  omachat theme use tokyo-night    # Discord stays Tokyo Night
+  omachat theme auto               # follow the desktop again
+  ```
+
+  Using your desktop's own theme follows the desktop again too.
 
 ## Pick your client
 
@@ -83,7 +93,7 @@ To keep OmaChat but leave the web app to OmaWeb's reader:
 ## More from the family
 
 - [OmaWeb](https://github.com/AlxWolfenstein97/omaweb): every website in
-  your theme. OmaChat uses its colors and themes the web app through it.
+  your theme, and the Discord web app with OmaChat.
 - [OmaSteam](https://github.com/AlxWolfenstein97/omasteam): Steam in your
   theme.
 - [Chroma](https://github.com/AlxWolfenstein97/chroma): GTK and Qt apps.
@@ -104,6 +114,8 @@ To keep OmaChat but leave the web app to OmaWeb's reader:
 - `~/.config/omarchy/hooks/theme-set.d/omachat`, if you said yes: rebuilds on
   every theme switch, in the background. A file of that name that isn't
   OmaChat's is moved aside, not overwritten.
+- `~/.local/state/omarchy/omachat/`: a pin from `omachat theme use`, and the
+  hook's last output.
 - `~/.cache/omachat/`: Catppuccin for Discord at the commit OmaChat was
   checked against (fetched with git, which checks the commit), and
   Catppuccin's highlight.js colors for code blocks (from npm, checked by
@@ -111,8 +123,11 @@ To keep OmaChat but leave the web app to OmaWeb's reader:
 
 **Colors.** Catppuccin for Discord reads every color from Catppuccin's
 palette. OmaChat builds it against a stand-in palette holding your theme's
-roles, as OmaWeb maps them, with the light or dark tweaks to match your
-theme. The theme's accent takes Catppuccin's mauve role and is Discord's
+roles, with the light or dark tweaks to match your theme. The roles come from
+the family's color recipe, `lib/roles.py`: an exact copy of OmaWeb's, which
+the checks compare, so OmaChat works alone and still matches OmaWeb. Colors
+your theme file names map straight across; a Catppuccin theme fills the rest
+with Catppuccin's own shades, any other theme with blends of its colors. The theme's accent takes Catppuccin's mauve role and is Discord's
 brand color, as across the family. One small overlay
 (`theme/_omarchy-fixes.scss`) keeps Catppuccin's dark text on accent badges
 where Discord changed its class names.
@@ -120,16 +135,22 @@ where Discord changed its class names.
 **Commands**
 
 ```
-omachat status   which clients are themed
-omachat sync     rebuild for the current theme
-omachat on|off   theme every client and switch it on, or take it all back
+omachat status          which clients are themed
+omachat sync            rebuild for the current theme
+omachat theme show      the theme Discord uses
+omachat theme list      installed themes
+omachat theme use <t>   pin Discord to a theme
+omachat theme auto      follow the desktop again
+omachat on|off          theme every client and switch it on, or take it all back
 ```
 
 **Checks.** `check.sh` builds in throwaway folders: OmaChat's entry with
 Catppuccin's own Mocha must compile to exactly what upstream's Mocha does
 (apart from the brand color), a custom theme must leave no Catppuccin color
-behind, light themes must use the light tweaks, and `off` must take back
-only what OmaChat wrote. It runs on every push and weekly on GitHub.
+behind, light themes must use the light tweaks, `lib/roles.py` must match
+OmaWeb's byte for byte, pinning and following the desktop must work, clients
+must be themed without OmaWeb, and `off` must take back only what OmaChat
+wrote. It runs on every push and weekly on GitHub.
 
 **Credits.** [Catppuccin for Discord](https://github.com/catppuccin/discord)
 and [Catppuccin's highlight.js colors](https://github.com/catppuccin/highlightjs)

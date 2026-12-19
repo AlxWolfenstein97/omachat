@@ -50,10 +50,8 @@ if ((quiet)); then
 fi
 rm -f "$state/uninstalled"
 
-if [[ ! -f $omaweb/lib/omaweb/palette.py ]]; then
-  warn "OmaWeb isn't installed. OmaChat takes its colors from OmaWeb: install OmaWeb first, then run this again."
-  exit 1
-fi
+[[ -f $omaweb/lib/omaweb/reader.py ]] ||
+  note "without OmaWeb, the Discord web app keeps its own colors; desktop clients are themed"
 if ! command -v sass >/dev/null 2>&1; then
   if ask "Building the theme needs Dart Sass. Install it now?"; then
     omarchy pkg add dart-sass

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Self-check for OmaChat. Builds into throwaway folders; never touches your
-# Discord clients. Needs OmaWeb (OMACHAT_OMAWEB_LIB, or the installed plugin),
-# Dart Sass (OMACHAT_SASS, or sass on PATH) and the network once.
+# Discord clients. Needs Dart Sass (OMACHAT_SASS, or sass on PATH) and the
+# network once. With OmaWeb (OMACHAT_OMAWEB_LIB, or the installed plugin) it
+# also checks the recipe copy.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -65,8 +66,15 @@ a = compile_entry(theirs, MOCHA, "upstream")
 b = compile_entry(ours.replace("$brand: $mauve;", "$brand: $blue;"), MOCHA, "ours")
 check(a == b and len(a) > 50000, "Catppuccin Mocha builds the same CSS as upstream's own Mocha")
 
+lib = Path(os.environ.get("OMACHAT_OMAWEB_LIB") or Path.home() / ".config/omarchy/plugins/io.github.alxwolfenstein97.omaweb/lib")
+if (lib / "omaweb/roles.py").is_file():
+    check((lib / "omaweb/roles.py").read_bytes() == (here / "lib/roles.py").read_bytes(),
+          "lib/roles.py is an exact copy of OmaWeb's color recipe")
+else:
+    print("skip recipe copy check: no OmaWeb here")
+
 # A full build in a custom theme's colors, with the overlay.
-palette = o._palette()
+palette = o.roles
 loud = {"accent": "#FF3D9A", "background": "#0B0618", "foreground": "#F2E8FF", "color0": "#070412",
         "color1": "#FF3355", "color2": "#3DFF9A", "color3": "#FFD400", "color4": "#5B7CFF",
         "color5": "#FF3D9A", "color6": "#00E8FF", "color7": "#F2E8FF", "color8": "#5A4A78"}
@@ -91,6 +99,28 @@ check(s["enabledThemes"] == ["mine.css", o.THEME_FILE], "Vesktop: theme written 
 check((cfg / "BetterDiscord/themes" / o.THEME_FILE).is_file(), "BetterDiscord: theme written")
 port = o.port_path().read_text()
 check(port.startswith("/* ==OmaWebPort==") and "@match regexp https://(canary" in port, "web app: port for OmaWeb")
+# Pinning, against the reference themes, with the desktop on Latte.
+os.environ["OMARCHY_PATH"] = str(here / "tests/reference")
+os.environ["HOME"] = str(tmp / "pyhome")
+desk = tmp / "pyhome/.local/state/omarchy/current"
+desk.mkdir(parents=True)
+(desk / "theme.name").write_text("latte\n")
+os.environ["OMACHAT_COLORS"] = str(here / "tests/reference/themes/latte/colors.toml")
+o.theme_command(["use", "mocha"])
+vt = (cfg / "vesktop/themes" / o.THEME_FILE).read_text()
+check(o.pinned() == "mocha" and "#1e1e2e" in vt, "theme use: Discord pinned to another theme")
+o.theme_command(["use", "latte"])
+check(o.pinned() == "auto" and "#eff1f5" in (cfg / "vesktop/themes" / o.THEME_FILE).read_text(),
+      "theme use with the desktop's own theme follows the desktop")
+check(o.theme_command(["use", "../etc"]) == 1, "theme use refuses a name that isn't an installed theme")
+# Without OmaWeb's data folder: clients themed, no port written.
+o.port_path().unlink()
+shutil.rmtree(Path(os.environ["XDG_DATA_HOME"]) / "omaweb")
+o.sync()
+check(not o.port_path().exists() and (cfg / "vesktop/themes" / o.THEME_FILE).is_file(),
+      "without OmaWeb: desktop clients themed, no web app port")
+(Path(os.environ["XDG_DATA_HOME"]) / "omaweb").mkdir()
+o.sync()
 o.remove()
 s = json.loads((cfg / "vesktop/settings/settings.json").read_text())
 check(s["enabledThemes"] == ["mine.css"] and not o.port_path().exists()
