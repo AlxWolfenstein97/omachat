@@ -1,6 +1,6 @@
 name: check
 
-# check.sh on Arch, with OmaWeb's library from its repo (OmaChat's colors come
+# check.sh on Arch, with OmaWeb from its repo (to compare the color recipe
 # copy with) and Catppuccin for Discord fetched at the pinned commit.
 on:
   push:
