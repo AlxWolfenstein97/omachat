@@ -1,17 +1,32 @@
 #!/usr/bin/env bash
 # OmaChat uninstaller: the theme leaves every Discord client and the web app,
-# the hook and cache go. Your Discord clients and Dart Sass stay.
+# the hook and cache go. Your Discord clients stay; Dart Sass goes only if
+# this install added it.
 set -uo pipefail
+
+# --yes also drops the packages the install added (its ledger); without it, asks.
+yes=0
+for arg in "$@"; do case $arg in --yes|-y) yes=1 ;; esac; done
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 hook="$HOME/.config/omarchy/hooks/theme-set.d/omachat"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/omachat"
 
+mapfile -t pulled < <(grep -v '^[[:space:]]*$' "$state/pkgs-installed" 2>/dev/null | sort -u)
 grep -qF 'omachat:managed-hook' "$hook" 2>/dev/null && rm -f "$hook"
 "$here/bin/omachat" off 2>/dev/null || true
 [[ $(readlink "$HOME/.local/bin/omachat") == "$here/bin/omachat" ]] && rm -f "$HOME/.local/bin/omachat"
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/omachat"
 mkdir -p "$state"
-rm -f "$state/armed-theme-hook"
+rm -f "$state/armed-theme-hook" "$state/pkgs-installed"
 touch "$state/uninstalled"
-echo "omachat: removed. Dart Sass stays; remove it with: omarchy pkg drop dart-sass"
+echo "omachat: removed; Discord clients and the web app have their own colors again."
+if ((${#pulled[@]})); then
+  if ((yes)); then
+    omarchy pkg drop "${pulled[@]}"
+  else
+    printf 'omachat: this install added %s. Remove it too? [y/N] ' "${pulled[*]}"
+    read -r a || a=
+    case $a in [yY]|[yY][eE][sS]) omarchy pkg drop "${pulled[@]}" ;; esac
+  fi
+fi

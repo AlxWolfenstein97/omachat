@@ -55,6 +55,8 @@ rm -f "$state/uninstalled"
 if ! command -v sass >/dev/null 2>&1; then
   if ask "Building the theme needs Dart Sass. Install it now?"; then
     omarchy pkg add dart-sass
+    # The ledger: uninstall offers to drop only what this install added.
+    printf '%s\n' dart-sass >>"$state/pkgs-installed"
   else
     warn "no Dart Sass, no theme. Run this again when you want it."
     exit 1

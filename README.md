@@ -74,6 +74,9 @@ omachat on       # and comes back
 omarchy plugin remove io.github.alxwolfenstein97.omachat
 ```
 
+If OmaChat's install added Dart Sass, the uninstaller asks whether to remove
+it too (`--yes` removes it without asking).
+
 To keep OmaChat but leave the web app to OmaWeb's reader:
 `omaweb disable port:discord`.
 
