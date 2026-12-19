@@ -83,6 +83,7 @@ css = o.build(roles, "dark")
 left = set(re.findall(r"#[0-9a-f]{6}\b", css.lower())) & set(MOCHA.values()) - {v.lower() for v in roles.values()}
 check(not left, "a custom theme leaves no Catppuccin color behind")
 check("numberBadge_" in css and roles["crust"].lower() in css.lower(), "badge overlay: crust on the accent")
+check(css.startswith("/**\n * @name OmaChat\n"), "the theme starts with the header BetterDiscord needs")
 light = o.build(palette.roles_for(palette.read_colors(here / "tests/reference/themes/latte/colors.toml")[0], "light"), "light")
 check(light != css and len(light) > 50000, "light themes build with the light tweaks")
 

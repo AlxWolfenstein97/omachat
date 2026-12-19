@@ -33,6 +33,14 @@ DISCORD_COMMIT = "b9b5547f0b32296d2389716ef606de87b3c1e7c7"
 HIGHLIGHT_URL = "https://registry.npmjs.org/@catppuccin/highlightjs/-/highlightjs-1.0.1.tgz"
 HIGHLIGHT_SHA256 = "b13ab4be56fedece1b6e9115d060851e79e8808d84690464f46aae9b51be00c3"
 
+META = """/**
+ * @name OmaChat
+ * @author AlxWolfenstein97
+ * @description Catppuccin for Discord, in your Omarchy theme's colors
+ * @source https://github.com/AlxWolfenstein97/omachat
+**/
+"""
+
 # Clients that load theme files from a folder. The Vencord family also gets the
 # theme switched on in its settings.
 CLIENTS = {
@@ -167,7 +175,9 @@ def build(theme: dict[str, str], mode: str) -> str:
         subprocess.run([sass(), "-I", str(tmp / "shadow"), "-I", str(src / "lib"), "-I", str(src / "src"),
                         "--no-charset", "--no-source-map", "--style=compressed", "--quiet",
                         str(tmp / "omachat.theme.scss"), str(out)], check=True)
-        return out.read_text()
+        # The compressed build drops comments, and BetterDiscord knows a theme
+        # only by this header.
+        return META + out.read_text()
 
 
 def theme_roles() -> tuple[dict[str, str], str]:
