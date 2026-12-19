@@ -4,11 +4,11 @@
 your theme instead, in the Discord web app Omarchy ships and in desktop
 clients like Vesktop. Switch themes and Discord follows.**
 
-![Discord's appearance settings on Hackerman with OmaChat: Hackerman's background, its green on the switches and badges](preview.png)
-
 Catppuccin-inspired: it's [Catppuccin for
 Discord](https://github.com/catppuccin/discord), built in your theme's colors,
 and it works with every Omarchy theme.
+
+![Discord's appearance settings on Hackerman with OmaChat: Hackerman's background, its green on the switches and badges](preview.png)
 
 ## Install
 
@@ -114,7 +114,7 @@ README](https://github.com/AlxWolfenstein97/chroma#why-these-plugins-exist-no-re
 tells the longer story.
 
 <details>
-<summary><b>How it works</b> (for marketplace review)</summary>
+<summary><strong>How it works</strong> (for marketplace review and the curious)</summary>
 
 **What it writes**
 
