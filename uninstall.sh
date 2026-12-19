@@ -9,6 +9,7 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/omachat"
 
 grep -qF 'omachat:managed-hook' "$hook" 2>/dev/null && rm -f "$hook"
 "$here/bin/omachat" off 2>/dev/null || true
+[[ $(readlink "$HOME/.local/bin/omachat") == "$here/bin/omachat" ]] && rm -f "$HOME/.local/bin/omachat"
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/omachat"
 mkdir -p "$state"
 rm -f "$state/armed-theme-hook"

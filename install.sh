@@ -70,6 +70,12 @@ else
   rm -f "$state/armed-theme-hook"
 fi
 
+# The command, on PATH like the rest of the family's.
+mkdir -p "$HOME/.local/bin"
+if [[ ! -e $HOME/.local/bin/omachat || $(readlink "$HOME/.local/bin/omachat") == "$here/bin/omachat" ]]; then
+  ln -sfn "$here/bin/omachat" "$HOME/.local/bin/omachat"
+fi
+
 note "fetching Catppuccin for Discord and building your theme"
 "$here/bin/omachat" on
 exit 0
