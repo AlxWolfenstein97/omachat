@@ -1,0 +1,18 @@
+/**
+ * @name OmaChat
+ * @description Catppuccin for Discord, in your Omarchy theme's colors
+**/
+@use "sass:math";
+@use "@catppuccin/palette/scss/mocha" as *;
+@use "@catppuccin/highlightjs/sass/theme";
+
+.visual-refresh.theme-dark,
+.visual-refresh .theme-dark,
+.visual-refresh.theme-light,
+.visual-refresh .theme-light {
+  $brand: $mauve;
+  @import "components/tweaks/dark";
+  @import "theme";
+  @include theme.highlights("mocha");
+  @import "omarchy-fixes";
+}

@@ -1,0 +1,10 @@
+// Catppuccin's crust-on-accent rule, for badges where Discord now puts a
+// text-size class first, so upstream's class^= selectors miss them.
+div[class*="numberBadge_"][style*="--background-feedback-notification"],
+div[class*="numberBadge_"][style*="--badge-notification-background"],
+span[class*="unreadPill_"],
+div[class*="newBadge_"],
+div[class*="textBadge_"][class*="base_"] {
+  --white: #{$crust};
+  --white-500: #{$crust};
+}

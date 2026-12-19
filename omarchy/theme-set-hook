@@ -1,0 +1,13 @@
+#!/bin/bash
+# omachat:managed-hook v1 — OmaChat owns this file and may replace it.
+# Rebuilds the Discord theme for the new colors. Vesktop and friends pick the
+# file up live; the web app repaints through OmaWeb. In the background, so the
+# theme switch doesn't wait for the Sass build.
+set -uo pipefail
+
+PLUGIN="${OMACHAT_PLUGIN_DIR:-$HOME/.config/omarchy/plugins/io.github.alxwolfenstein97.omachat}"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/omachat"
+[[ -x $PLUGIN/bin/omachat ]] || exit 0
+mkdir -p "$STATE"
+setsid nice -n 10 "$PLUGIN/bin/omachat" sync --no-fetch >"$STATE/last-run" 2>&1 </dev/null &
+exit 0

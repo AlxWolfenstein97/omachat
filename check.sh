@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Self-check for OmaChat. Builds into throwaway folders; never touches your
+# Discord clients. Needs OmaWeb (OMACHAT_OMAWEB_LIB, or the installed plugin),
+# Dart Sass (OMACHAT_SASS, or sass on PATH) and the network once.
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fail=0
+pass() { printf 'ok   %s\n' "$1"; }
+bad()  { printf 'FAIL %s\n' "$1"; fail=1; }
+
+[[ -x $here/bin/omachat ]] && pass "omachat is executable" || bad "omachat not executable"
+python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$here/manifest.json" && pass "manifest parses" || bad "manifest.json"
+grep -qF 'omachat:managed-hook' "$here/omarchy/theme-set-hook" && pass "hook carries its marker" || bad "hook marker"
+bash -n "$here/install.sh" "$here/uninstall.sh" "$here/omarchy/theme-set-hook" && pass "shell scripts parse" || bad "shell syntax"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data" XDG_STATE_HOME="$tmp/state"
+export XDG_CACHE_HOME="${OMACHAT_TEST_CACHE:-$tmp/cache}"
+
+python3 - "$here" "$tmp" <<'PY' || fail=1
+import json, os, re, shutil, subprocess, sys
+from pathlib import Path
+here, tmp = Path(sys.argv[1]), Path(sys.argv[2])
+sys.path.insert(0, str(here / "lib"))
+import omachat as o
+
+bad = []
+def check(ok, name):
+    print(("ok   " if ok else "FAIL ") + name)
+    if not ok:
+        bad.append(name)
+
+src = o.upstream()
+check((src / "src/_theme.scss").is_file(), "Catppuccin for Discord at the pinned commit")
+
+# Catppuccin's own palette, as data: the stand-in palette files are built from it.
+MOCHA = {"rosewater": "#f5e0dc", "flamingo": "#f2cdcd", "pink": "#f5c2e7", "mauve": "#cba6f7", "red": "#f38ba8", "maroon": "#eba0ac", "peach": "#fab387", "yellow": "#f9e2af", "green": "#a6e3a1", "teal": "#94e2d5", "sky": "#89dceb", "sapphire": "#74c7ec", "blue": "#89b4fa", "lavender": "#b4befe", "text": "#cdd6f4", "subtext1": "#bac2de", "subtext0": "#a6adc8", "overlay2": "#9399b2", "overlay1": "#7f849c", "overlay0": "#6c7086", "surface2": "#585b70", "surface1": "#45475a", "surface0": "#313244", "base": "#1e1e2e", "mantle": "#181825", "crust": "#11111b"}
+
+def compile_entry(text, roles, name):
+    d = tmp / name
+    d.mkdir()
+    o.palette_scss(roles, d / "shadow")
+    (d / "entry.scss").write_text(text)
+    (d / "_omarchy-fixes.scss").write_text("")
+    out = d / "out.css"
+    subprocess.run([o.sass(), "-I", str(d / "shadow"), "-I", str(src / "lib"), "-I", str(src / "src"),
+                    "--no-charset", "--no-source-map", "--style=compressed", "--quiet",
+                    str(d / "entry.scss"), str(out)], check=True)
+    return re.sub(r"/\*.*?\*/", "", out.read_text(), flags=re.S).strip()
+
+# Parity: OmaChat's entry, given Catppuccin Mocha, compiles to upstream's own
+# Mocha dark block.
+dark = ".visual-refresh.theme-dark,\n.visual-refresh .theme-dark {"
+theirs = (src / "src/catppuccin-mocha.theme.scss").read_text()
+theirs = theirs[:theirs.index("\n.visual-refresh.theme-light")]
+ours = re.sub(r"\.visual-refresh\.theme-dark,\n\.visual-refresh \.theme-dark,\n\.visual-refresh\.theme-light,\n\.visual-refresh \.theme-light \{",
+              dark, (here / "theme/omachat.theme.scss").read_text())
+check(ours.count(dark) == 1, "OmaChat's entry has the expected shape")
+# The family puts the theme's accent in Catppuccin's mauve role and uses it as
+# Discord's brand color; upstream's brand is blue. Same palette otherwise.
+check("$brand: $mauve;" in ours, "brand color is the theme's accent (the mauve role)")
+a = compile_entry(theirs, MOCHA, "upstream")
+b = compile_entry(ours.replace("$brand: $mauve;", "$brand: $blue;"), MOCHA, "ours")
+check(a == b and len(a) > 50000, "Catppuccin Mocha builds the same CSS as upstream's own Mocha")
+
+# A full build in a custom theme's colors, with the overlay.
+palette = o._palette()
+loud = {"accent": "#FF3D9A", "background": "#0B0618", "foreground": "#F2E8FF", "color0": "#070412",
+        "color1": "#FF3355", "color2": "#3DFF9A", "color3": "#FFD400", "color4": "#5B7CFF",
+        "color5": "#FF3D9A", "color6": "#00E8FF", "color7": "#F2E8FF", "color8": "#5A4A78"}
+roles = palette.roles_for(loud, "dark")
+css = o.build(roles, "dark")
+left = set(re.findall(r"#[0-9a-f]{6}\b", css.lower())) & set(MOCHA.values()) - {v.lower() for v in roles.values()}
+check(not left, "a custom theme leaves no Catppuccin color behind")
+check("numberBadge_" in css and roles["crust"].lower() in css.lower(), "badge overlay: crust on the accent")
+light = o.build(palette.roles_for(palette.read_colors(here / "tests/reference/themes/latte/colors.toml")[0], "light"), "light")
+check(light != css and len(light) > 50000, "light themes build with the light tweaks")
+
+# Placing: clients found, the Vencord family switched on, the port for OmaWeb.
+cfg = Path(os.environ["XDG_CONFIG_HOME"])
+(cfg / "vesktop/settings").mkdir(parents=True)
+(cfg / "vesktop/settings/settings.json").write_text(json.dumps({"enabledThemes": ["mine.css"]}))
+(cfg / "BetterDiscord").mkdir(parents=True)
+(Path(os.environ["XDG_DATA_HOME"]) / "omaweb").mkdir(parents=True)
+os.environ["OMACHAT_COLORS"] = str(here / "tests/reference/themes/mocha/colors.toml")
+o.sync(enable=True)
+s = json.loads((cfg / "vesktop/settings/settings.json").read_text())
+check(s["enabledThemes"] == ["mine.css", o.THEME_FILE], "Vesktop: theme written and switched on, yours kept")
+check((cfg / "BetterDiscord/themes" / o.THEME_FILE).is_file(), "BetterDiscord: theme written")
+port = o.port_path().read_text()
+check(port.startswith("/* ==OmaWebPort==") and "@match regexp https://(canary" in port, "web app: port for OmaWeb")
+o.remove()
+s = json.loads((cfg / "vesktop/settings/settings.json").read_text())
+check(s["enabledThemes"] == ["mine.css"] and not o.port_path().exists()
+      and not (cfg / "vesktop/themes" / o.THEME_FILE).exists(), "off: everything OmaChat wrote is gone, yours kept")
+sys.exit(1 if bad else 0)
+PY
+
+export HOME="$tmp/home"
+mkdir -p "$HOME"
+bash "$here/install.sh" --quiet
+[[ ! -e $HOME/.config/omarchy/hooks/theme-set.d/omachat ]] && pass "quiet install writes no hook unasked" || bad "quiet install wrote a hook"
+mkdir -p "$XDG_STATE_HOME/omarchy/omachat" && touch "$XDG_STATE_HOME/omarchy/omachat/armed-theme-hook"
+bash "$here/install.sh" --quiet
+grep -qF 'omachat:managed-hook' "$HOME/.config/omarchy/hooks/theme-set.d/omachat" && pass "quiet install restores an armed hook" || bad "armed hook not restored"
+
+exit $fail

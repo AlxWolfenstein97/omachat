@@ -1,0 +1,142 @@
+# OmaChat
+
+**Discord keeps its own grays in every Omarchy theme. OmaChat paints it in
+your theme instead, in the Discord web app Omarchy ships and in desktop
+clients like Vesktop. Switch themes and Discord follows.**
+
+Catppuccin-inspired: it's [Catppuccin for
+Discord](https://github.com/catppuccin/discord), built in your theme's colors,
+and it works with every Omarchy theme.
+
+## Install
+
+You need [OmaWeb](https://github.com/AlxWolfenstein97/omaweb) first. OmaChat
+takes its colors from it, and the web app is themed through it.
+
+Then add OmaChat by pasting this into a terminal:
+
+```bash
+omarchy plugin add https://github.com/AlxWolfenstein97/omachat.git --enable
+~/.config/omarchy/plugins/io.github.alxwolfenstein97.omachat/install.sh
+```
+
+The second line asks before it installs Dart Sass (which builds the theme)
+and before it keeps Discord in step with theme switches. Add `--yes` to
+answer yes to both.
+
+## Use it
+
+- **Open Discord as usual.** The Discord app in your launcher is a web app,
+  and OmaWeb themes it with OmaChat's colors. Switch themes and it repaints.
+- **Switch themes as usual.** Desktop clients pick up the new colors while
+  they're open.
+- **Light themes work too.** Catppuccin Latte and the other light themes get
+  Catppuccin's light look.
+
+## Pick your client
+
+The web app is the easiest way in, and it's what Omarchy ships. A desktop
+client gives you more: plugins, better screen sharing, a tray icon. OmaChat
+themes these, and switches the theme on in the first four:
+
+| Client | Install |
+|---|---|
+| [Vesktop](https://github.com/Vencord/Vesktop) (recommended) | `omarchy pkg aur add vesktop-bin` |
+| [Vencord](https://vencord.dev) in the official Discord app | Vencord's own installer |
+| [Equibop](https://github.com/Equicord/Equibop) | its releases page |
+| [Equicord](https://github.com/Equicord/Equicord) in the official Discord app | Equicord's own installer |
+| [BetterDiscord](https://betterdiscord.app) | its installer, then switch on "OmaChat" under Themes |
+
+After installing a client, run `omachat sync` once so it gets the theme. If
+you switch to a desktop client for good, remove the web app so you don't end
+up with two Discords in the launcher:
+
+```bash
+omarchy webapp remove Discord
+```
+
+## Turn off or remove
+
+```bash
+omachat off      # the theme leaves every client and the web app
+omachat on       # and comes back
+~/.config/omarchy/plugins/io.github.alxwolfenstein97.omachat/uninstall.sh
+omarchy plugin remove io.github.alxwolfenstein97.omachat
+```
+
+To keep OmaChat but leave the web app to OmaWeb's reader:
+`omaweb disable port:discord`.
+
+## Good to know
+
+- **Why CSS?** Discord has no color settings. Every Discord, the web app and
+  the desktop clients alike, is a web page, so a theme is CSS laid over it.
+  OmaChat only sets colors, never sizes or positions.
+- **When Discord updates and something looks off,** it's usually Discord
+  renaming the parts the CSS points at. Those spots fall back to Discord's
+  own colors; nothing moves or disappears. Catppuccin for Discord follows
+  Discord's changes, and OmaChat moves to its newer versions once they pass
+  OmaChat's checks.
+- **Streamer mode** and the rest of a client's settings are the client's
+  own; OmaChat only adds a theme.
+
+## More from the family
+
+- [OmaWeb](https://github.com/AlxWolfenstein97/omaweb): every website in
+  your theme. OmaChat uses its colors and themes the web app through it.
+- [OmaSteam](https://github.com/AlxWolfenstein97/omasteam): Steam in your
+  theme.
+- [Chroma](https://github.com/AlxWolfenstein97/chroma): GTK and Qt apps.
+
+<details>
+<summary><b>How it works</b> (for marketplace review)</summary>
+
+**What it writes**
+
+- `omachat.theme.css` in the `themes` folder of each client it finds under
+  `~/.config` (`vesktop`, `Vencord`, `equibop`, `Equicord`, `BetterDiscord`).
+  For the first four it also adds the theme to `enabledThemes` in the
+  client's `settings/settings.json`, next to any themes you have on;
+  `omachat off` takes only it back out.
+- `~/.local/share/omaweb/ports/discord.css`, when OmaWeb is set up: OmaWeb
+  paints Discord's app pages with it instead of its reader. Discord's login
+  and home pages stay with OmaWeb's reader.
+- `~/.config/omarchy/hooks/theme-set.d/omachat`, if you said yes: rebuilds on
+  every theme switch, in the background. A file of that name that isn't
+  OmaChat's is moved aside, not overwritten.
+- `~/.cache/omachat/`: Catppuccin for Discord at the commit OmaChat was
+  checked against (fetched with git, which checks the commit), and
+  Catppuccin's highlight.js colors for code blocks (from npm, checked by
+  hash).
+
+**Colors.** Catppuccin for Discord reads every color from Catppuccin's
+palette. OmaChat builds it against a stand-in palette holding your theme's
+roles, as OmaWeb maps them, with the light or dark tweaks to match your
+theme. The theme's accent takes Catppuccin's mauve role and is Discord's
+brand color, as across the family. One small overlay
+(`theme/_omarchy-fixes.scss`) keeps Catppuccin's dark text on accent badges
+where Discord changed its class names.
+
+**Commands**
+
+```
+omachat status   which clients are themed
+omachat sync     rebuild for the current theme
+omachat on|off   theme every client and switch it on, or take it all back
+```
+
+**Checks.** `check.sh` builds in throwaway folders: OmaChat's entry with
+Catppuccin's own Mocha must compile to exactly what upstream's Mocha does
+(apart from the brand color), a custom theme must leave no Catppuccin color
+behind, light themes must use the light tweaks, and `off` must take back
+only what OmaChat wrote. It runs on every push and weekly on GitHub.
+
+**Credits.** [Catppuccin for Discord](https://github.com/catppuccin/discord)
+and [Catppuccin's highlight.js colors](https://github.com/catppuccin/highlightjs)
+(MIT).
+
+</details>
+
+## License
+
+MIT

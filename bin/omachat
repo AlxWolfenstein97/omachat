@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""omachat [status|sync|on|off]"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+import omachat  # noqa: E402
+
+sys.exit(omachat.main(sys.argv[1:]))
