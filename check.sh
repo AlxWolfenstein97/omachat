@@ -91,13 +91,16 @@ check(light != css and len(light) > 50000, "light themes build with the light tw
 cfg = Path(os.environ["XDG_CONFIG_HOME"])
 (cfg / "vesktop/settings").mkdir(parents=True)
 (cfg / "vesktop/settings/settings.json").write_text(json.dumps({"enabledThemes": ["mine.css"]}))
-(cfg / "BetterDiscord").mkdir(parents=True)
+(cfg / "BetterDiscord/data/stable").mkdir(parents=True)
+(cfg / "BetterDiscord/data/stable/themes.json").write_text(json.dumps({"Mine": True}))
 (Path(os.environ["XDG_DATA_HOME"]) / "omaweb").mkdir(parents=True)
 os.environ["OMACHAT_COLORS"] = str(here / "tests/reference/themes/mocha/colors.toml")
 o.sync(enable=True)
 s = json.loads((cfg / "vesktop/settings/settings.json").read_text())
 check(s["enabledThemes"] == ["mine.css", o.THEME_FILE], "Vesktop: theme written and switched on, yours kept")
-check((cfg / "BetterDiscord/themes" / o.THEME_FILE).is_file(), "BetterDiscord: theme written")
+bd = json.loads((cfg / "BetterDiscord/data/stable/themes.json").read_text())
+check((cfg / "BetterDiscord/themes" / o.THEME_FILE).is_file() and bd == {"Mine": True, "OmaChat": True},
+      "BetterDiscord: theme written and switched on, yours kept")
 port = o.port_path().read_text()
 check(port.startswith("/* ==OmaWebPort==") and "@match regexp https://(canary" in port, "web app: port for OmaWeb")
 # Pinning, against the reference themes, with the desktop on Latte.
@@ -124,7 +127,8 @@ check(not o.port_path().exists() and (cfg / "vesktop/themes" / o.THEME_FILE).is_
 o.sync()
 o.remove()
 s = json.loads((cfg / "vesktop/settings/settings.json").read_text())
-check(s["enabledThemes"] == ["mine.css"] and not o.port_path().exists()
+bd = json.loads((cfg / "BetterDiscord/data/stable/themes.json").read_text())
+check(s["enabledThemes"] == ["mine.css"] and bd == {"Mine": True} and not o.port_path().exists()
       and not (cfg / "vesktop/themes" / o.THEME_FILE).exists(), "off: everything OmaChat wrote is gone, yours kept")
 sys.exit(1 if bad else 0)
 PY

@@ -47,17 +47,18 @@ with OmaChat's colors. Desktop clients need only OmaChat.
 
 The web app is the easiest way in, and it's what Omarchy ships. A desktop
 client gives you more: plugins, better screen sharing, a tray icon. OmaChat
-themes these, and switches the theme on in the first four:
+themes each of these and switches the theme on:
 
 | Client | Install |
 |---|---|
 | [Vesktop](https://github.com/Vencord/Vesktop) (recommended) | `omarchy pkg aur add vesktop-bin` |
-| [Vencord](https://vencord.dev) in the official Discord app | Vencord's own installer |
-| [Equibop](https://github.com/Equicord/Equibop) | its releases page |
-| [Equicord](https://github.com/Equicord/Equicord) in the official Discord app | Equicord's own installer |
-| [BetterDiscord](https://betterdiscord.app) | its installer, then switch on "OmaChat" under Themes |
+| [Equibop](https://github.com/Equicord/Equibop) | `omarchy pkg aur add equibop-bin` |
+| [Vencord](https://vencord.dev) in the official Discord app | `omarchy pkg add discord`, start it once, then `omarchy pkg aur add vencord-installer-cli-bin` and `vencordinstallercli -install -location ~/.config/discord/app-*` |
+| [BetterDiscord](https://betterdiscord.app) in the official Discord app | `omarchy pkg add discord`, start it once, then `omarchy pkg aur add betterdiscordctl` and `betterdiscordctl install` |
 
-After installing a client, run `omachat sync` once so it gets the theme. If
+Vencord and BetterDiscord both change the official app, so pick one of the
+two. Start a client once before OmaChat themes it, and run `omachat on`
+after installing one so it gets the theme switched on (`sync` only rebuilds). If
 you switch to a desktop client for good, remove the web app so you don't end
 up with two Discords in the launcher:
 
@@ -107,9 +108,10 @@ To keep OmaChat but leave the web app to OmaWeb's reader:
 **What it writes**
 
 - `omachat.theme.css` in the `themes` folder of each client it finds under
-  `~/.config` (`vesktop`, `Vencord`, `equibop`, `Equicord`, `BetterDiscord`).
-  For the first four it also adds the theme to `enabledThemes` in the
-  client's `settings/settings.json`, next to any themes you have on;
+  `~/.config` (`vesktop`, `Vencord`, `equibop`, `BetterDiscord`). For the
+  first three it also adds the theme to `enabledThemes` in the client's
+  `settings/settings.json`, next to any themes you have on; for BetterDiscord
+  it sets "OmaChat" on in `data/*/themes.json`;
   `omachat off` takes only it back out.
 - `~/.local/share/omaweb/ports/discord.css`, when OmaWeb is set up: OmaWeb
   paints Discord's app pages with it instead of its reader. Discord's login

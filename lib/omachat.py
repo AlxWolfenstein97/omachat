@@ -41,14 +41,13 @@ META = """/**
 **/
 """
 
-# Clients that load theme files from a folder. The Vencord family also gets the
-# theme switched on in its settings.
+# Clients that load theme files from a folder, each tested with this plugin:
+# folder under ~/.config, and how the theme is switched on there.
 CLIENTS = {
-    "Vesktop": ("vesktop", True),
-    "Vencord": ("Vencord", True),
-    "Equibop": ("equibop", True),
-    "Equicord": ("Equicord", True),
-    "BetterDiscord": ("BetterDiscord", False),
+    "Vesktop": ("vesktop", "vencord"),
+    "Vencord": ("Vencord", "vencord"),
+    "Equibop": ("equibop", "vencord"),
+    "BetterDiscord": ("BetterDiscord", "betterdiscord"),
 }
 
 # The web app: OmaWeb paints these pages with this port instead of its reader.
@@ -215,14 +214,35 @@ def _disable_vencord(folder: Path) -> None:
         settings.write_text(json.dumps(data, indent=4))
 
 
+def _bd_files(folder: Path) -> list[Path]:
+    """BetterDiscord's on/off list for each Discord flavor it has set up."""
+    return sorted((folder / "data").glob("*/themes.json"))
+
+
+def _enable_bd(folder: Path, on: bool) -> None:
+    for f in _bd_files(folder):
+        try:
+            data = json.loads(f.read_text() or "{}")
+        except ValueError:
+            continue
+        if on:
+            data["OmaChat"] = True
+        else:
+            data.pop("OmaChat", None)
+        f.write_text(json.dumps(data, indent=4))
+
+
 def place(css: str, *, enable: bool = False) -> list[str]:
     """Write the theme for each client found, and the port for OmaWeb."""
     done = []
     for name, folder in installed_clients().items():
         (folder / "themes").mkdir(exist_ok=True)
         (folder / "themes" / THEME_FILE).write_text(css)
-        if enable and CLIENTS[name][1]:
-            _enable_vencord(folder)
+        if enable:
+            if CLIENTS[name][1] == "vencord":
+                _enable_vencord(folder)
+            else:
+                _enable_bd(folder, True)
         done.append(name)
     if (data_home() / "omaweb").is_dir():
         port_path().parent.mkdir(parents=True, exist_ok=True)
@@ -245,8 +265,10 @@ def sync(*, enable: bool = False, fetch: bool = True) -> str:
 def remove() -> None:
     for name, folder in installed_clients().items():
         (folder / "themes" / THEME_FILE).unlink(missing_ok=True)
-        if CLIENTS[name][1]:
+        if CLIENTS[name][1] == "vencord":
             _disable_vencord(folder)
+        else:
+            _enable_bd(folder, False)
     port_path().unlink(missing_ok=True)
 
 
