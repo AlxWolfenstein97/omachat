@@ -4,6 +4,8 @@
 your theme instead, in the Discord web app Omarchy ships and in desktop
 clients like Vesktop. Switch themes and Discord follows.**
 
+![Discord's appearance settings on Hackerman with OmaChat: Hackerman's background, its green on the switches and badges](preview.png)
+
 Catppuccin-inspired: it's [Catppuccin for
 Discord](https://github.com/catppuccin/discord), built in your theme's colors,
 and it works with every Omarchy theme.
