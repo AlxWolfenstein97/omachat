@@ -24,3 +24,23 @@ jobs:
         run: git clone -q --depth 1 https://github.com/AlxWolfenstein97/omaweb /opt/omaweb
       - name: check.sh
         run: OMACHAT_OMAWEB_LIB=/opt/omaweb/lib bash check.sh
+      - name: Upstream's newest
+        # Weekly and by hand only: if Catppuccin for Discord has moved past the pin, run the
+        # same checks on its newest commit. A pass says the pin can move; a
+        # failure means the next bump needs work, before anyone updates.
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          pin=$(sed -n 's/^DISCORD_COMMIT = "\([0-9a-f]*\)"$/\1/p' lib/omachat.py)
+          head=$(git ls-remote https://github.com/catppuccin/discord HEAD | cut -f1)
+          if [ "$head" = "$pin" ]; then
+            echo "Catppuccin for Discord hasn't moved since $pin." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          sed -i "s/^DISCORD_COMMIT = \"$pin\"$/DISCORD_COMMIT = \"$head\"/" lib/omachat.py
+          if OMACHAT_OMAWEB_LIB=/opt/omaweb/lib bash check.sh; then
+            echo "Catppuccin for Discord moved to $head and every check passes on it: move the pin (DISCORD_COMMIT in lib/omachat.py)." >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::Catppuccin for Discord moved to $head; checks pass, the pin can move"
+          else
+            echo "Catppuccin for Discord moved to $head and checks fail on it: the next bump needs work." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
