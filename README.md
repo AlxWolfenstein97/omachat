@@ -68,7 +68,7 @@ up with two Discords in the launcher:
 omarchy webapp remove Discord
 ```
 
-## Turn off or remove
+## Turn it off or remove it
 
 ```bash
 omachat off      # the theme leaves every client and the web app
@@ -96,13 +96,22 @@ To keep OmaChat but leave the web app to OmaWeb's reader:
 - **Streamer mode** and the rest of a client's settings are the client's
   own; OmaChat only adds a theme.
 
-## More from the family
+## Siblings
 
-- [OmaWeb](https://github.com/AlxWolfenstein97/omaweb): every website in
-  your theme, and the Discord web app with OmaChat.
-- [OmaSteam](https://github.com/AlxWolfenstein97/omasteam): Steam in your
-  theme.
-- [Chroma](https://github.com/AlxWolfenstein97/chroma): GTK and Qt apps.
+Same idea for other parts of the desktop, one plugin each:
+[Chroma](https://github.com/AlxWolfenstein97/chroma) (GTK apps, matched to
+Qt), [OmaBoot](https://github.com/AlxWolfenstein97/omaboot) (the Limine boot
+menu), [OmaVT](https://github.com/AlxWolfenstein97/omavt) (the text console),
+[OmaOBS](https://github.com/AlxWolfenstein97/omaobs) (OBS Studio),
+[OmaOffice](https://github.com/AlxWolfenstein97/omaoffice) (LibreOffice),
+[OmaHud](https://github.com/AlxWolfenstein97/omahud) (MangoHud),
+[OmaCursor](https://github.com/AlxWolfenstein97/omacursor) (the mouse
+pointer), [OmaWeb](https://github.com/AlxWolfenstein97/omaweb) (websites) and
+[OmaSteam](https://github.com/AlxWolfenstein97/omasteam) (Steam).
+[OmaMenu](https://github.com/AlxWolfenstein97/omamenu) makes long names in the
+Omarchy menu scroll. None of them needs another. [Chroma's
+README](https://github.com/AlxWolfenstein97/chroma#why-these-plugins-exist-no-reason-left-for-gray)
+tells the longer story.
 
 <details>
 <summary><b>How it works</b> (for marketplace review)</summary>
