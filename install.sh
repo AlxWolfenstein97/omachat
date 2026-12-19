@@ -8,6 +8,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+"$here/bin/oma-update-notice" --arm io.github.alxwolfenstein97.omachat >/dev/null 2>&1 || true
 quiet=0
 yes=0
 for arg in "$@"; do

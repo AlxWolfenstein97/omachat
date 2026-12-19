@@ -9,6 +9,7 @@ yes=0
 for arg in "$@"; do case $arg in --yes|-y) yes=1 ;; esac; done
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+"$here/bin/oma-update-notice" --disarm io.github.alxwolfenstein97.omachat >/dev/null 2>&1 || true
 hook="$HOME/.config/omarchy/hooks/theme-set.d/omachat"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/omachat"
 

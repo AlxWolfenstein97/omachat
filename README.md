@@ -85,9 +85,15 @@ To keep OmaChat but leave the web app to OmaWeb's reader:
 
 ## Good to know
 
-- **Updating:** `omarchy plugin update` brings the newest version;
-  `omarchy update` doesn't update plugins. There's nothing to run after:
-  the shell reloads its plugins and OmaChat picks up from there.
+- **Updating:** `omarchy update` doesn't update plugins; `omarchy plugin
+  update` does. So none slips by, the end of `omarchy update` tells you
+  (in the terminal and as a notification) when OmaChat or my other plugins
+  have a newer version. It only looks, from a post-update hook at
+  `~/.config/omarchy/hooks/post-update.d/io.github.alxwolfenstein97.omachat-update-notice`.
+  Catppuccin for Discord comes with OmaChat at a version its checks passed,
+  so it moves when you update OmaChat.
+  After updating there's nothing to run: the shell reloads its plugins and
+  OmaChat picks up from there.
 - **Why CSS?** Discord has no color settings. Every Discord, the web app and
   the desktop clients alike, is a web page, so a theme is CSS laid over it.
   OmaChat only sets colors, never sizes or positions.
