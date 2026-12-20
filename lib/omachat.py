@@ -309,6 +309,18 @@ def theme_command(args: list[str]) -> int:
     return 0
 
 
+HELP = """usage: omachat [status|sync|theme|on|off]
+
+OmaChat: Discord in your Omarchy theme's colors.
+
+commands:
+  status    what's on and which theme it follows (the default)
+  sync      rebuild for the current theme
+  theme     show | list | use <theme> | auto
+  on        turn it on (restart Discord if it's open)
+  off       turn it off (restart Discord if it's open)"""
+
+
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else "status"
     if cmd == "sync":
@@ -322,6 +334,8 @@ def main(argv: list[str]) -> int:
         print("omachat: off; Discord clients and the web app have their own colors again")
     elif cmd == "status":
         print(status())
+    elif cmd in ("-h", "--help", "help"):
+        print(HELP)
     else:
         print("usage: omachat [status|sync|theme|on|off]", file=sys.stderr)
         return 2
