@@ -35,8 +35,8 @@ with OmaChat's colors. Desktop clients need only OmaChat.
   they're open.
 - **Light themes work too.** Catppuccin Latte and the other light themes get
   Catppuccin's light look.
-- **Mix themes.** Give Discord a different theme than your desktop, like the
-  other Oma plugins:
+- **Mix themes.** Give Discord a different theme than your desktop (a
+  quieter one for long chats, say), like the other Oma plugins:
 
   ```bash
   omachat theme use tokyo-night    # Discord stays Tokyo Night
