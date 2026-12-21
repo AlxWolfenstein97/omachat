@@ -90,6 +90,9 @@ To keep OmaChat but leave the web app to OmaWeb's reader:
   (in the terminal and as a notification) when OmaChat or my other plugins
   have a newer version. It only looks, from a post-update hook at
   `~/.config/omarchy/hooks/post-update.d/io.github.alxwolfenstein97.omachat-update-notice`.
+  `install.sh` asks first (`--yes` counts as yes); the quiet start-up never
+  turns it on by itself, and it leaves alone any hook of that name it didn't
+  write.
   Catppuccin for Discord comes with OmaChat at a version its checks passed,
   so it moves when you update OmaChat.
   After updating there's nothing to run: the shell reloads its plugins and
