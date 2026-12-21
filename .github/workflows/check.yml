@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   schedule:
     # Weekly: catches a moved upstream (Catppuccin for Discord, OmaWeb).
-    - cron: "23 16 * * 2"   # Tuesdays 8 AM Pacific (9 AM in summer)
+    - cron: "23 18 * * 2"   # Tuesdays 10 AM Pacific (11 AM in summer)
 
 jobs:
   check:
