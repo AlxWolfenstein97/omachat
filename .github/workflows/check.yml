@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   schedule:
     # Weekly: catches a moved upstream (Catppuccin for Discord, OmaWeb).
-    - cron: "23 6 * * 1"
+    - cron: "23 16 * * 2"   # Tuesdays 8 AM Pacific (9 AM in summer)
 
 jobs:
   check:
@@ -19,7 +19,7 @@ jobs:
     steps:
       - name: Packages
         run: pacman -Syu --noconfirm --needed git python dart-sass >/dev/null
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: OmaWeb
         run: git clone -q --depth 1 https://github.com/AlxWolfenstein97/omaweb /opt/omaweb
       - name: check.sh
