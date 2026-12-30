@@ -157,4 +157,11 @@ mkdir -p "$c/discord-abc"; rmdir "$c/media"
 XDG_CACHE_HOME="$tmp/uncache" bash "$here/uninstall.sh" >/dev/null 2>&1 </dev/null || true
 [[ ! -e $c ]] && pass "uninstall removes the cache folder when it was only ours" || bad "uninstall left its cache folder"
 
+# Uninstall leaves only the empty file the README names.
+echo tokyo-night >"$XDG_STATE_HOME/omarchy/omachat/theme"; echo log >"$XDG_STATE_HOME/omarchy/omachat/last.log"
+[[ $XDG_STATE_HOME == "$tmp"/* ]] && bash "$here/uninstall.sh" >/dev/null 2>&1 </dev/null || true
+left=$(cd "$XDG_STATE_HOME/omarchy/omachat" && find . -mindepth 1)
+[[ $left == ./uninstalled ]] && pass "uninstall leaves only its one note" || bad "uninstall left: $left"
+[[ ! -e $HOME/.config/omarchy/hooks/theme-set.d/omachat ]] && pass "uninstall removes the hook" || bad "uninstall left the hook"
+
 exit $fail

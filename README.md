@@ -152,6 +152,12 @@ tells the longer story.
   checked against (fetched with git, which checks the commit), and
   Catppuccin's highlight.js colors for code blocks (from npm, checked by
   hash).
+- `~/.local/bin/omachat`: a link to the command, so the ones below work as
+  written.
+
+`uninstall.sh` takes all of this back out, except for one empty file,
+`~/.local/state/omarchy/omachat/uninstalled`. It tells the quiet start-up not to
+set anything up again; the next install deletes it.
 
 **Colors.** Catppuccin for Discord reads every color from Catppuccin's
 palette. OmaChat builds it against a stand-in palette holding your theme's

@@ -15,14 +15,16 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/omachat"
 
 mapfile -t pulled < <(grep -v '^[[:space:]]*$' "$state/pkgs-installed" 2>/dev/null | sort -u)
 grep -qF 'omachat:managed-hook' "$hook" 2>/dev/null && rm -f "$hook"
-"$here/bin/omachat" off 2>/dev/null || true
+off=0; "$here/bin/omachat" off 2>/dev/null && off=1
 [[ $(readlink "$HOME/.local/bin/omachat") == "$here/bin/omachat" ]] && rm -f "$HOME/.local/bin/omachat"
 # Only what OmaChat fetched: another plugin called OmaChat keeps files in this folder too.
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/omachat"
 rm -rf "$cache"/discord-*
 rmdir "$cache" 2>/dev/null || true
 mkdir -p "$state"
-rm -f "$state/armed-theme-hook" "$state/pkgs-installed"
+rm -f "$state/armed-theme-hook" "$state/pkgs-installed" "$state/theme"
+# Once the old look is back, nothing here is needed; else keep what remembers it.
+((off)) && find "$state" -mindepth 1 -delete 2>/dev/null
 touch "$state/uninstalled"
 echo "omachat: removed; Discord clients and the web app have their own colors again."
 if ((${#pulled[@]})); then
