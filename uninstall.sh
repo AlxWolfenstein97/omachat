@@ -17,7 +17,10 @@ mapfile -t pulled < <(grep -v '^[[:space:]]*$' "$state/pkgs-installed" 2>/dev/nu
 grep -qF 'omachat:managed-hook' "$hook" 2>/dev/null && rm -f "$hook"
 "$here/bin/omachat" off 2>/dev/null || true
 [[ $(readlink "$HOME/.local/bin/omachat") == "$here/bin/omachat" ]] && rm -f "$HOME/.local/bin/omachat"
-rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/omachat"
+# Only what OmaChat fetched: another plugin called OmaChat keeps files in this folder too.
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/omachat"
+rm -rf "$cache"/discord-*
+rmdir "$cache" 2>/dev/null || true
 mkdir -p "$state"
 rm -f "$state/armed-theme-hook" "$state/pkgs-installed"
 touch "$state/uninstalled"

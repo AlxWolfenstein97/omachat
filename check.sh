@@ -149,4 +149,12 @@ mkdir -p "$XDG_STATE_HOME/omarchy/omachat" && touch "$XDG_STATE_HOME/omarchy/oma
 bash "$here/install.sh" --quiet
 grep -qF 'omachat:managed-hook' "$HOME/.config/omarchy/hooks/theme-set.d/omachat" && pass "quiet install restores an armed hook" || bad "armed hook not restored"
 
+# Uninstall takes its own cache only: another plugin with this name shares the folder.
+c="$tmp/uncache/omachat"; mkdir -p "$c/discord-abc" "$c/media"
+XDG_CACHE_HOME="$tmp/uncache" bash "$here/uninstall.sh" >/dev/null 2>&1 </dev/null || true
+[[ ! -e $c/discord-abc && -d $c/media ]] && pass "uninstall leaves another plugin's cache alone" || bad "uninstall cache"
+mkdir -p "$c/discord-abc"; rmdir "$c/media"
+XDG_CACHE_HOME="$tmp/uncache" bash "$here/uninstall.sh" >/dev/null 2>&1 </dev/null || true
+[[ ! -e $c ]] && pass "uninstall removes the cache folder when it was only ours" || bad "uninstall left its cache folder"
+
 exit $fail
