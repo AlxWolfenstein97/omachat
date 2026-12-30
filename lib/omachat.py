@@ -19,6 +19,7 @@ import tarfile
 import tempfile
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import roles  # noqa: E402  (the family's color recipe; an exact copy of OmaWeb's)
@@ -32,6 +33,7 @@ DISCORD_COMMIT = "b9b5547f0b32296d2389716ef606de87b3c1e7c7"
 # Its code-block colors, from npm.
 HIGHLIGHT_URL = "https://registry.npmjs.org/@catppuccin/highlightjs/-/highlightjs-1.0.1.tgz"
 HIGHLIGHT_SHA256 = "b13ab4be56fedece1b6e9115d060851e79e8808d84690464f46aae9b51be00c3"
+HIGHLIGHT_MAX = 1 << 20  # it's about 6 KB
 
 META = """/**
  * @name OmaChat
@@ -120,14 +122,16 @@ def upstream() -> Path:
     try:
         git = ["git", "-C", str(tmp), "-c", "advice.detachedHead=false"]
         subprocess.run(["git", "init", "-q", str(tmp)], check=True)
-        subprocess.run([*git, "fetch", "-q", "--depth", "1", DISCORD_REPO, DISCORD_COMMIT], check=True)
+        subprocess.run([*git, "fetch", "-q", "--depth", "1", DISCORD_REPO, DISCORD_COMMIT], check=True, timeout=300)
         subprocess.run([*git, "checkout", "-q", "FETCH_HEAD"], check=True)
         got = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
         if got != DISCORD_COMMIT:
             raise SystemExit(f"omachat: Catppuccin for Discord came back as {got}")
         shutil.rmtree(tmp / ".git")
         with urllib.request.urlopen(HIGHLIGHT_URL, timeout=60) as r:  # noqa: S310
-            blob = r.read()
+            blob = r.read(HIGHLIGHT_MAX + 1)
+        if len(blob) > HIGHLIGHT_MAX:
+            raise SystemExit("omachat: the highlight.js palette is far too big, so it wasn't used")
         if hashlib.sha256(blob).hexdigest() != HIGHLIGHT_SHA256:
             raise SystemExit("omachat: the highlight.js palette didn't match its hash")
         hl = tmp / "lib/@catppuccin/highlightjs/sass"
@@ -187,31 +191,53 @@ def theme_roles() -> tuple[dict[str, str], str]:
 
 # --------------------------------------------------------------------------- clients
 
+def write_whole(path: Path, text: str) -> None:
+    """Replace another app's file in one step, so a crash can't leave half of
+    it. Links and permissions stay."""
+    path = path.resolve()
+    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.chmod(tmp, path.stat().st_mode & 0o7777 if path.exists() else 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
+def _settings(path: Path) -> dict[str, Any] | None:
+    """A client's settings, or None if they can't be read: then they're left alone."""
+    try:
+        data = json.loads(path.read_text().strip() or "{}")
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def installed_clients() -> dict[str, Path]:
     return {name: config_home() / folder for name, (folder, _) in CLIENTS.items() if (config_home() / folder).is_dir()}
 
 
 def _enable_vencord(folder: Path) -> None:
     settings = folder / "settings/settings.json"
-    try:
-        data = json.loads(settings.read_text())
-    except (OSError, ValueError):
+    data = _settings(settings)
+    if data is None:
         return
     themes = data.get("enabledThemes") or []
     if THEME_FILE not in themes:
         data["enabledThemes"] = [*themes, THEME_FILE]
-        settings.write_text(json.dumps(data, indent=4))
+        write_whole(settings, json.dumps(data, indent=4))
 
 
 def _disable_vencord(folder: Path) -> None:
     settings = folder / "settings/settings.json"
-    try:
-        data = json.loads(settings.read_text())
-    except (OSError, ValueError):
+    data = _settings(settings)
+    if data is None:
         return
     if THEME_FILE in (data.get("enabledThemes") or []):
         data["enabledThemes"] = [t for t in data["enabledThemes"] if t != THEME_FILE]
-        settings.write_text(json.dumps(data, indent=4))
+        write_whole(settings, json.dumps(data, indent=4))
 
 
 def _bd_files(folder: Path) -> list[Path]:
@@ -221,28 +247,32 @@ def _bd_files(folder: Path) -> list[Path]:
 
 def _enable_bd(folder: Path, on: bool) -> None:
     for f in _bd_files(folder):
-        try:
-            data = json.loads(f.read_text() or "{}")
-        except ValueError:
+        data = _settings(f)
+        if data is None:
             continue
         if on:
             data["OmaChat"] = True
         else:
             data.pop("OmaChat", None)
-        f.write_text(json.dumps(data, indent=4))
+        write_whole(f, json.dumps(data, indent=4))
 
 
 def _is_on(name: str, folder: Path) -> bool:
     """Whether the client has the theme switched on, not only in its folder."""
     vencord = CLIENTS[name][1] == "vencord"
     for f in [folder / "settings/settings.json"] if vencord else _bd_files(folder):
-        try:
-            data = json.loads(f.read_text())
-        except (OSError, ValueError):
-            continue
+        data = _settings(f) or {}
         if (THEME_FILE in (data.get("enabledThemes") or [])) if vencord else data.get("OmaChat"):
             return True
     return False
+
+
+def port_is_free() -> bool:
+    """No Discord port for OmaWeb yet, or it's OmaChat's own."""
+    try:
+        return "@name OmaChat" in port_path().read_text(errors="replace")
+    except OSError:
+        return not port_path().exists()
 
 
 def place(css: str, *, enable: bool = False) -> list[str]:
@@ -257,7 +287,7 @@ def place(css: str, *, enable: bool = False) -> list[str]:
             else:
                 _enable_bd(folder, True)
         done.append(name)
-    if (data_home() / "omaweb").is_dir():
+    if (data_home() / "omaweb").is_dir() and port_is_free():
         port_path().parent.mkdir(parents=True, exist_ok=True)
         header = f"/* ==OmaWebPort==\n@name Discord\n@match regexp {PORT_MATCH}\n==/OmaWebPort== */\n"
         port_path().write_text(header + css)
@@ -282,7 +312,8 @@ def remove() -> None:
             _disable_vencord(folder)
         else:
             _enable_bd(folder, False)
-    port_path().unlink(missing_ok=True)
+    if port_is_free():
+        port_path().unlink(missing_ok=True)
 
 
 def status() -> str:

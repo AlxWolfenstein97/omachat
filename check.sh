@@ -132,6 +132,48 @@ o.sync()
 check(not o.port_path().exists() and (cfg / "vesktop/themes" / o.THEME_FILE).is_file(),
       "without OmaWeb: desktop clients themed, no web app port")
 (Path(os.environ["XDG_DATA_HOME"]) / "omaweb").mkdir()
+# Someone else's Discord port, and settings that can't be read, are left alone.
+o.port_path().parent.mkdir(parents=True)
+o.port_path().write_text("/* mine */")
+vs = cfg / "vesktop/settings/settings.json"
+good = vs.read_text()
+vs.write_text('{"enabledThemes": [')
+o.sync(enable=True)
+o.remove()
+check(vs.read_text() == '{"enabledThemes": [', "damaged Vesktop settings left alone")
+check(o.port_path().read_text() == "/* mine */", "another Discord port for OmaWeb is left alone")
+o.port_path().unlink()
+vs.write_text(good); vs.chmod(0o600)
+real = vs.with_name("real.json"); vs.rename(real); vs.symlink_to(real)
+o.sync(enable=True)
+check(vs.is_symlink() and real.stat().st_mode & 0o777 == 0o600 and o.THEME_FILE in json.loads(real.read_text())["enabledThemes"],
+      "settings written in one step, link and permissions kept")
+# The palette download has a ceiling.
+import io as _io
+class Endless(_io.RawIOBase):
+    sent = 0
+    def read(self, size=-1):
+        assert size > 0, "read without a limit"
+        Endless.sent += size
+        return b"x" * size
+keep, cache = o.urllib.request.urlopen, os.environ.get("XDG_CACHE_HOME")
+run = o.subprocess.run
+class Done:
+    stdout = o.DISCORD_COMMIT
+def fake_git(cmd, **kw):
+    if cmd[:2] == ["git", "init"]:
+        (Path(cmd[-1]) / ".git").mkdir()
+    return Done
+os.environ["XDG_CACHE_HOME"] = str(tmp / "emptycache")
+o.urllib.request.urlopen, o.subprocess.run = (lambda *a, **k: Endless()), fake_git
+try:
+    o.upstream(); capped = False
+except SystemExit as e:
+    capped = "too big" in str(e)
+o.urllib.request.urlopen, o.subprocess.run = keep, run
+os.environ["XDG_CACHE_HOME"] = cache
+check(capped and Endless.sent <= o.HIGHLIGHT_MAX + 1 and not list((tmp / "emptycache/omachat").iterdir()),
+      "an endless palette download is cut off and cleaned up")
 o.sync()
 o.remove()
 s = json.loads((cfg / "vesktop/settings/settings.json").read_text())
