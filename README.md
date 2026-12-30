@@ -105,6 +105,10 @@ To keep OmaChat but leave the web app to OmaWeb's reader:
   own colors; nothing moves or disappears. Catppuccin for Discord follows
   Discord's changes, and OmaChat moves to its newer versions once they pass
   OmaChat's checks.
+- **Gray after getting your settings from Vencord's cloud?** They bring their
+  own list of switched-on themes, which can switch OmaChat off. Quit the
+  client fully (from the tray), run `omachat on`, and open it again.
+  `omachat status` tells you when a client has the theme switched off.
 - **Streamer mode** and the rest of a client's settings are the client's
   own; OmaChat only adds a theme.
 

@@ -101,6 +101,14 @@ check(s["enabledThemes"] == ["mine.css", o.THEME_FILE], "Vesktop: theme written 
 bd = json.loads((cfg / "BetterDiscord/data/stable/themes.json").read_text())
 check((cfg / "BetterDiscord/themes" / o.THEME_FILE).is_file() and bd == {"Mine": True, "OmaChat": True},
       "BetterDiscord: theme written and switched on, yours kept")
+check("Vesktop: themed" in o.status() and "BetterDiscord: themed" in o.status(), "status: themed when switched on")
+# Settings from Vencord's cloud bring their own list of switched-on themes.
+(cfg / "vesktop/settings/settings.json").write_text(json.dumps({"enabledThemes": []}))
+(cfg / "BetterDiscord/data/stable/themes.json").write_text(json.dumps({"Mine": True}))
+check(o.status().count("theme switched off") == 2, "status: says so when a client has the theme switched off")
+(cfg / "vesktop/settings/settings.json").write_text(json.dumps({"enabledThemes": ["mine.css"]}))
+o.sync(enable=True)
+check("switched off" not in o.status(), "omachat on switches it back on")
 port = o.port_path().read_text()
 check(port.startswith("/* ==OmaWebPort==") and "@match regexp https://(canary" in port, "web app: port for OmaWeb")
 # Pinning, against the reference themes, with the desktop on Latte.

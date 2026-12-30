@@ -232,6 +232,19 @@ def _enable_bd(folder: Path, on: bool) -> None:
         f.write_text(json.dumps(data, indent=4))
 
 
+def _is_on(name: str, folder: Path) -> bool:
+    """Whether the client has the theme switched on, not only in its folder."""
+    vencord = CLIENTS[name][1] == "vencord"
+    for f in [folder / "settings/settings.json"] if vencord else _bd_files(folder):
+        try:
+            data = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if (THEME_FILE in (data.get("enabledThemes") or [])) if vencord else data.get("OmaChat"):
+            return True
+    return False
+
+
 def place(css: str, *, enable: bool = False) -> list[str]:
     """Write the theme for each client found, and the port for OmaWeb."""
     done = []
@@ -277,7 +290,13 @@ def status() -> str:
     _, name = theme_colors()
     lines.append("theme: " + ("follows the desktop" if name == "auto" else f"pinned to {name}"))
     for client, folder in installed_clients().items():
-        lines.append(f"{client}: " + ("themed" if (folder / "themes" / THEME_FILE).is_file() else "not themed"))
+        if not (folder / "themes" / THEME_FILE).is_file():
+            state = "not themed"
+        elif _is_on(client, folder):
+            state = "themed"
+        else:
+            state = f"theme switched off (quit {client}, then run omachat on)"
+        lines.append(f"{client}: {state}")
     lines.append("web app: " + ("themed through OmaWeb" if port_path().is_file()
                                 else "not themed (needs OmaWeb)"))
     return "\n".join(lines)
