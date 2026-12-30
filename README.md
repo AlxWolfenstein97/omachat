@@ -97,8 +97,8 @@ To keep OmaChat but leave the web app to OmaWeb's reader:
   write.
   Catppuccin for Discord comes with OmaChat at a version its checks passed,
   so it moves when you update OmaChat.
-  After updating there's nothing to run: the shell reloads its plugins and
-  OmaChat rebuilds your theme once with the new version.
+  After updating there's nothing to run: at your next login OmaChat rebuilds
+  your theme once with the new version.
 - **Why CSS?** Discord has no color settings. Every Discord, the web app and
   the desktop clients alike, is a web page, so a theme is CSS laid over it.
   OmaChat only sets colors, never sizes or positions.
