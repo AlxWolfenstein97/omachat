@@ -295,11 +295,44 @@ def place(css: str, *, enable: bool = False) -> list[str]:
     return done
 
 
+def _text(path: Path) -> str:
+    try:
+        return path.read_text(errors="replace")
+    except OSError:
+        return ""
+
+
+def is_off() -> bool:
+    """`omachat off` holds through theme switches and updates, until `omachat on`."""
+    return (state_dir() / "off").is_file()
+
+
+def version() -> str:
+    return json.loads((HERE / "manifest.json").read_text())["version"]
+
+
+def refresh() -> str:
+    """At the shell's start: after an update, build once with the new version."""
+    try:
+        built = (state_dir() / "built").read_text().strip()
+    except OSError:
+        built = ""
+    if is_off() or built == version() or not (
+            "@name OmaChat" in _text(port_path())
+            or any((f / "themes" / THEME_FILE).is_file() for f in installed_clients().values())):
+        return ""
+    return sync()
+
+
 def sync(*, enable: bool = False, fetch: bool = True) -> str:
+    if is_off():
+        return "omachat: off, so nothing was built; omachat on turns it on"
     if not fetch and not any(cache_dir().glob("discord-*/src")):
         return "omachat: Catppuccin for Discord isn't fetched yet; run omachat sync"
     theme, mode = theme_roles()
     done = place(build(theme, mode), enable=enable)
+    state_dir().mkdir(parents=True, exist_ok=True)
+    (state_dir() / "built").write_text(version() + "\n")
     if not done:
         return "omachat: no Discord client found, and OmaWeb isn't set up for the web app"
     return f"omachat: {mode} theme for " + ", ".join(done)
@@ -318,6 +351,8 @@ def remove() -> None:
 
 def status() -> str:
     lines = []
+    if is_off():
+        lines.append("off (omachat on turns it on)")
     _, name = theme_colors()
     lines.append("theme: " + ("follows the desktop" if name == "auto" else f"pinned to {name}"))
     for client, folder in installed_clients().items():
@@ -377,9 +412,14 @@ def main(argv: list[str]) -> int:
         print(sync(fetch="--no-fetch" not in argv))
     elif cmd == "theme":
         return theme_command(argv[1:])
+    elif cmd == "refresh":
+        print(refresh())
     elif cmd == "on":
+        (state_dir() / "off").unlink(missing_ok=True)
         print(sync(enable=True))
     elif cmd == "off":
+        state_dir().mkdir(parents=True, exist_ok=True)
+        (state_dir() / "off").touch()
         remove()
         print("omachat: off; Discord clients and the web app have their own colors again")
     elif cmd == "status":

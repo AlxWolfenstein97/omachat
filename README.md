@@ -77,6 +77,8 @@ omachat on       # and comes back
 omarchy plugin remove io.github.alxwolfenstein97.omachat
 ```
 
+Off stays off, through theme switches and updates, until `omachat on`.
+
 If OmaChat's install added Dart Sass, the uninstaller asks whether to remove
 it too (`--yes` removes it without asking).
 
@@ -96,7 +98,7 @@ To keep OmaChat but leave the web app to OmaWeb's reader:
   Catppuccin for Discord comes with OmaChat at a version its checks passed,
   so it moves when you update OmaChat.
   After updating there's nothing to run: the shell reloads its plugins and
-  OmaChat picks up from there.
+  OmaChat rebuilds your theme once with the new version.
 - **Why CSS?** Discord has no color settings. Every Discord, the web app and
   the desktop clients alike, is a web page, so a theme is CSS laid over it.
   OmaChat only sets colors, never sizes or positions.
@@ -146,8 +148,8 @@ tells the longer story.
 - `~/.config/omarchy/hooks/theme-set.d/omachat`, if you said yes: rebuilds on
   every theme switch, in the background. A file of that name that isn't
   OmaChat's is moved aside, not overwritten.
-- `~/.local/state/omarchy/omachat/`: a pin from `omachat theme use`, and the
-  hook's last output.
+- `~/.local/state/omarchy/omachat/`: a pin from `omachat theme use`, whether
+  it's off, the version last built, and the hook's last output.
 - `~/.cache/omachat/`: Catppuccin for Discord at the commit OmaChat was
   checked against (fetched with git, which checks the commit), and
   Catppuccin's highlight.js colors for code blocks (from npm, checked by

@@ -53,6 +53,8 @@ place_hook() {
 if ((quiet)); then
   [[ -f $state/uninstalled ]] && exit 0
   [[ -f $state/armed-theme-hook ]] && place_hook
+  # After an update, build once with the new version. In the background.
+  setsid nice -n 10 "$here/bin/omachat" refresh >/dev/null 2>&1 </dev/null &
   exit 0
 fi
 rm -f "$state/uninstalled"

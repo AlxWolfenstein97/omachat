@@ -180,6 +180,17 @@ s = json.loads((cfg / "vesktop/settings/settings.json").read_text())
 bd = json.loads((cfg / "BetterDiscord/data/stable/themes.json").read_text())
 check(s["enabledThemes"] == ["mine.css"] and bd == {"Mine": True} and not o.port_path().exists()
       and not (cfg / "vesktop/themes" / o.THEME_FILE).exists(), "off: everything OmaChat wrote is gone, yours kept")
+ours = [cfg / "vesktop/themes" / o.THEME_FILE, o.port_path()]
+o.main(["off"]); o.sync(fetch=False); o.refresh(); o.theme_command(["use", "mocha"]); o.theme_command(["auto"])
+check(not any(p.exists() for p in ours) and "off (" in o.status(), "off stays off through theme switches, updates and picks")
+o.main(["on"])
+check(all(p.is_file() for p in ours) and not o.is_off(), "on: back again")
+ours[1].write_text(ours[1].read_text() + "/* old */")
+check(o.refresh() == "" and "/* old */" in ours[1].read_text(), "the shell's start builds nothing without an update")
+(o.state_dir() / "built").write_text("0.0.1")
+o.refresh()
+check("/* old */" not in ours[1].read_text(), "after an update it builds once")
+o.main(["off"]); (o.state_dir() / "off").unlink()
 sys.exit(1 if bad else 0)
 PY
 
